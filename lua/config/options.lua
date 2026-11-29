@@ -12,8 +12,10 @@ vim.opt.showmode = false -- do not show --INSERT--
 -- Tabs and indentation
 vim.opt.tabstop = 4 -- tab width in spaces
 vim.opt.shiftwidth = 4 -- indent size for << / >>
+vim.opt.softtabstop = 4 -- number of spaces when pressing Tab / Backspace
 vim.opt.expandtab = true -- use spaces instead of tabs
 vim.opt.autoindent = true -- automatic indent when starting a new line
+vim.opt.shiftround = true -- align indents in multiples of shiftwidth when shifting
 
 -- Search
 vim.opt.ignorecase = true -- ignore case when searching

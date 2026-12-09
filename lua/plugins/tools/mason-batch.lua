@@ -19,7 +19,7 @@ return {
 			"lua-language-server",
 
 			"basedpyright",
-            "tombi",
+			"tombi",
 
 			"jdtls",
 			"lemminx",
@@ -31,8 +31,7 @@ return {
 			"css-lsp",
 			"vtsls",
 			"json-lsp",
-
-			"phpantom_lsp",
+			"phpactor",
 
 			"markdown-oxide",
 

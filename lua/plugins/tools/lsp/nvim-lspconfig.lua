@@ -29,8 +29,7 @@ return {
 			vim.lsp.enable("vtsls")
 			vim.lsp.enable("jsonls")
 
-			vim.lsp.enable("phpantom_lsp")
-
+            vim.lsp.enable("phpactor")
 			vim.lsp.enable("markdown_oxide")
 
 			vim.lsp.enable("ltex_plus")

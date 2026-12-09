@@ -29,6 +29,7 @@ return {
 			{ "<leader>tr", group = "replace", mode = { "n", "v" } },
 			{ "<leader>ti", group = "insert", mode = { "n", "v" } },
 			{ "<leader>ty", group = "register", mode = { "n", "v" } },
+			{ "<leader>g", group = "Gitsigns", mode = { "n", "v" } },
 		})
 	end,
 }

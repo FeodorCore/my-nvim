@@ -4,7 +4,7 @@ return {
 		require("minuet").setup({
 			provider = "openai_fim_compatible",
 			n_completions = 1,
-			context_window = 1024,
+			context_window = 1536,
 			--throttle = 1000,
 			--debounce = 400,
 

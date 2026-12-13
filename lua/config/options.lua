@@ -5,8 +5,8 @@ vim.opt.number = true -- show the absolute number of the current line
 vim.opt.relativenumber = true -- show line numbers relative to the cursor
 
 -- Visual
+vim.o.winborder = "rounded"
 vim.opt.termguicolors = true -- enable 24-bit colors (for themes)
-
 vim.opt.showmode = false -- do not show --INSERT--
 
 -- Tabs and indentation
@@ -27,3 +27,7 @@ vim.opt.incsearch = true -- incremental search as you type
 vim.opt.scrolloff = 8 -- minimum number of lines above/below when scrolling
 vim.opt.sidescrolloff = 8 -- same horizontally
 vim.opt.wrap = false -- do not wrap long lines (can keep true if you like)
+
+-- Replaceable options 
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1

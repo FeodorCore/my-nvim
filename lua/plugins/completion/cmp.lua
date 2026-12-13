@@ -1,11 +1,11 @@
 return {
 	{
 		"hrsh7th/cmp-nvim-lsp",
-        enabled = false
+		enabled = false,
 	},
 	{
 		"L3MON4D3/LuaSnip",
-        enabled = false,
+		enabled = false,
 		dependencies = { { "saadparwaiz1/cmp_luasnip" }, { "rafamadriz/friendly-snippets" } },
 		config = function()
 			require("luasnip.loaders.from_vscode").lazy_load()
@@ -52,8 +52,6 @@ return {
 			})
 		end,
 	},
-	{ "hrsh7th/cmp-buffer"
-, enabled = false},
-	{ "hrsh7th/cmp-path",
-enabled = false},
+	{ "hrsh7th/cmp-buffer", enabled = false },
+	{ "hrsh7th/cmp-path", enabled = false },
 }

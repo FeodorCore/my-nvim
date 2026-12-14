@@ -27,6 +27,7 @@ require("lazy").setup({
 		-- import your plugins
 		--{ import = "plugins" },
 		{ import = "plugins.appearance" },
+		{ import = "plugins.appearance.git-plugin" },
 		{ import = "plugins.completion" },
 		{ import = "plugins.navigation" },
 		{ import = "plugins.tools" },

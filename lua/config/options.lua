@@ -8,6 +8,8 @@ vim.opt.relativenumber = true -- show line numbers relative to the cursor
 vim.o.winborder = "rounded"
 vim.opt.termguicolors = true -- enable 24-bit colors (for themes)
 vim.opt.showmode = false -- do not show --INSERT--
+vim.opt.cursorline = true
+vim.opt.cursorlineopt = "number"
 
 -- Tabs and indentation
 vim.opt.tabstop = 4 -- tab width in spaces

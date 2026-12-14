@@ -15,6 +15,6 @@ return {
 			popup_border_style = "",
 		})
 
-		vim.keymap.set("n", "<leader>e", ":Neotree toggle<CR>", { desc = "Neotree toggle" })
+		vim.keymap.set("n", "<leader>e", "<Cmd>Neotree toggle<CR>", { desc = "Neotree toggle" })
 	end,
 }

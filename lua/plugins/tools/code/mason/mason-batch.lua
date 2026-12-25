@@ -1,5 +1,4 @@
 return {
-	--dir = vim.fn.expand("~/Projects/work/mason-batch.nvim/"),
 	dir = vim.fn.expand("~/.config/nvim/lua/config/mason-batch.nvim/"),
 	name = "mason-batch.nvim",
 	opts = {

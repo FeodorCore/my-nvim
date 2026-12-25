@@ -20,9 +20,6 @@ return {
 				markdown = { "prettierd" },
 				json = { "prettierd" },
 			},
-			--	format_on_save = {
-			--		timeout_ms = 3000,
-			--	},
 		})
 		vim.api.nvim_create_autocmd("LspAttach", {
 			callback = function(args)

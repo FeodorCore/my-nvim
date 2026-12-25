@@ -31,8 +31,9 @@ require("lazy").setup({
 		{ import = "plugins.completion" },
 		{ import = "plugins.navigation" },
 		{ import = "plugins.tools" },
-		{ import = "plugins.tools.lsp" },
-		{ import = "plugins.tools.lsp.lang-extensions" },
+		{ import = "plugins.tools.code" },
+		{ import = "plugins.tools.code.languages" },
+		{ import = "plugins.tools.code.mason" },
 	},
 	-- Configure any other settings here. See the documentation for more details.
 	-- colorscheme that will be used when installing plugins.

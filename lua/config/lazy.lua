@@ -30,7 +30,7 @@ require("lazy").setup({
 		{ import = "plugins.appearance.git-plugin" },
 		{ import = "plugins.completion" },
 		{ import = "plugins.navigation" },
-		{ import = "plugins.tools" },
+		--{ import = "plugins.tools" },
 		{ import = "plugins.tools.code" },
 		{ import = "plugins.tools.code.languages" },
 		{ import = "plugins.tools.code.mason" },

@@ -1,0 +1,1256 @@
+
+
+-----init.lua-----
+
+require("config.options")
+require("config.lazy")
+require("config.keymaps")
+require("config.editor_status")
+
+
+-----README.md-----
+
+# my-nvim
+
+My Neovim configuration.
+
+## Installation
+
+```sh
+git clone https://github.com/FeodorCore/my-nvim ~/.config/nvim
+```
+
+-----lua/config/editor_status.lua-----
+
+local function show_editor_status()
+	local ts_active = vim.treesitter.highlighter.active[vim.api.nvim_get_current_buf()] ~= nil
+	local formatters = #require("conform").list_formatters(0) > 0
+	local lsp_active = #vim.lsp.get_clients({ bufnr = 0 }) > 0
+
+	---@param name string
+	---@param status boolean
+	---@return string[]
+	local function make_chunk(name, status)
+		local hl = status and "DiagnosticOk" or "DiagnosticError"
+		return { name, hl }
+	end
+
+	local function get_clients_names()
+		local client_names = {}
+
+		for _, c in ipairs(vim.lsp.get_clients({ bufnr = 0 })) do
+			table.insert(client_names, c.name)
+		end
+		return client_names
+	end
+
+	vim.api.nvim_echo({
+		make_chunk("treesitter", ts_active),
+		{ ", ", "" },
+		make_chunk("conform", formatters),
+		{ ", ", "" },
+		make_chunk("lsp", lsp_active),
+		{ " [" .. table.concat(get_clients_names(), ", ") .. "]", "DiagnosticInfo" },
+	}, false, {})
+end
+
+vim.keymap.set("n", "<leader>C", show_editor_status, { desc = "Editor Status" })
+
+
+-----lua/config/keymaps.lua-----
+
+vim.keymap.set("n", "<leader>vh", function()
+	---@type boolean
+	local current_state = not vim.lsp.inlay_hint.is_enabled()
+	vim.lsp.inlay_hint.enable(current_state)
+	vim.notify("Toggle LSP Inlay Hints: " .. (current_state and "included" or "off"), vim.log.levels.INFO)
+end, { desc = "Toggle LSP Inlay Hints" })
+
+vim.keymap.set("n", "<leader>vw", function()
+	vim.opt.wrap = not vim.opt.wrap:get()
+	vim.notify("Toggle Line Wrap: " .. (vim.opt.wrap and "included" or "off"), vim.log.levels.INFO)
+end, { desc = "Toggle Line Wrap" })
+
+vim.keymap.set("n", "<leader>vf", function()
+	if vim.opt.foldcolumn:get() == "0" then
+		vim.opt.foldcolumn = "1"
+	else
+		vim.opt.foldcolumn = "0"
+	end
+	vim.notify(
+		"Toggle Fold Column: " .. ((vim.opt.foldcolumn:get() == "1") and "included" or "off"),
+		vim.log.levels.INFO
+	)
+end, { desc = "Toggle Fold Column" })
+
+vim.keymap.set("n", "<leader>s", function()
+	---@type boolean
+	local size = vim.opt_local.shiftwidth:get() == 4 and 2 or 4
+	vim.opt_local.tabstop = size
+	vim.opt_local.shiftwidth = size
+	vim.opt_local.softtabstop = size
+	vim.notify("Indent size: " .. size, vim.log.levels.INFO)
+end, { desc = "Toggle indent size (2 / 4)" })
+
+-- moving
+vim.keymap.set("n", "<C-h>", "<C-w>h", { silent = true, desc = "Go to left window" })
+vim.keymap.set("n", "<C-l>", "<C-w>l", { silent = true, desc = "Go to right window" })
+vim.keymap.set("n", "<C-j>", "<C-w>j", { silent = true, desc = "Go to down window" })
+vim.keymap.set("n", "<C-k>", "<C-w>k", { silent = true, desc = "Go to up window" })
+
+vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>", { desc = "Clear search highlight" })
+
+
+-----lua/config/options.lua-----
+
+vim.opt.clipboard = "unnamedplus" -- Use the system clipboard
+
+-- Numbering
+vim.opt.number = true -- show the absolute number of the current line
+vim.opt.relativenumber = true -- show line numbers relative to the cursor
+
+-- Visual
+vim.o.winborder = "rounded"
+vim.opt.termguicolors = true -- enable 24-bit colors (for themes)
+vim.opt.showmode = false -- do not show --INSERT--
+vim.opt.cursorline = true
+vim.opt.cursorlineopt = "number"
+
+-- Tabs and indentation
+vim.opt.tabstop = 4 -- tab width in spaces
+vim.opt.shiftwidth = 4 -- indent size for << / >>
+vim.opt.softtabstop = 4 -- number of spaces when pressing Tab / Backspace
+vim.opt.expandtab = true -- use spaces instead of tabs
+vim.opt.autoindent = true -- automatic indent when starting a new line
+vim.opt.shiftround = true -- align indents in multiples of shiftwidth when shifting
+
+-- Search
+vim.opt.ignorecase = true -- ignore case when searching
+vim.opt.smartcase = true -- if uppercase is present, search case-sensitively
+vim.opt.hlsearch = true -- highlight matches
+vim.opt.incsearch = true -- incremental search as you type
+
+-- Scrolling and display
+vim.opt.scrolloff = 8 -- minimum number of lines above/below when scrolling
+vim.opt.sidescrolloff = 8 -- same horizontally
+vim.opt.wrap = false -- do not wrap long lines (can keep true if you like)
+
+-- Replaceable options 
+vim.g.loaded_netrw = 1
+vim.g.loaded_netrwPlugin = 1
+
+
+-----lua/config/lazy.lua-----
+
+-- Bootstrap lazy.nvim
+local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
+if not (vim.uv or vim.loop).fs_stat(lazypath) then
+	local lazyrepo = "https://github.com/folke/lazy.nvim.git"
+	local out = vim.fn.system({ "git", "clone", "--filter=blob:none", "--branch=stable", lazyrepo, lazypath })
+	if vim.v.shell_error ~= 0 then
+		vim.api.nvim_echo({
+			{ "Failed to clone lazy.nvim:\n", "ErrorMsg" },
+			{ out, "WarningMsg" },
+			{ "\nPress any key to exit..." },
+		}, true, {})
+		vim.fn.getchar()
+		os.exit(1)
+	end
+end
+vim.opt.rtp:prepend(lazypath)
+
+-- Make sure to setup `mapleader` and `maplocalleader` before
+-- loading lazy.nvim so that mappings are correct.
+-- This is also a good place to setup other settings (vim.opt)
+vim.g.mapleader = " "
+vim.g.maplocalleader = "\\"
+
+-- Setup lazy.nvim
+require("lazy").setup({
+	spec = {
+		-- import your plugins
+		--{ import = "plugins" },
+		{ import = "plugins.appearance" },
+		{ import = "plugins.appearance.git-plugin" },
+		{ import = "plugins.completion" },
+		{ import = "plugins.navigation" },
+		--{ import = "plugins.tools" },
+		{ import = "plugins.tools.code" },
+		{ import = "plugins.tools.code.languages" },
+		{ import = "plugins.tools.code.mason" },
+	},
+	-- Configure any other settings here. See the documentation for more details.
+	-- colorscheme that will be used when installing plugins.
+	install = { colorscheme = { "habamax" } },
+	-- automatically check for plugin updates
+	checker = { enabled = true },
+})
+
+
+-----lua/plugins/appearance/lualine.lua-----
+
+return {
+	"nvim-lualine/lualine.nvim",
+	dependencies = { "nvim-tree/nvim-web-devicons" },
+	config = function()
+		require("lualine").setup()
+	end,
+}
+
+
+-----lua/plugins/appearance/toggleterm.lua-----
+
+return {
+	"akinsho/toggleterm.nvim",
+	version = "*",
+	opts = {
+		direction = "float",
+		float_opts = {
+			border = "curved",
+		},
+	},
+}
+
+
+-----lua/plugins/appearance/catppuccin.lua-----
+
+return {
+	"catppuccin/nvim",
+	name = "catppuccin",
+	priority = 1000,
+	config = function()
+		require("catppuccin").setup({
+			color_overrides = {
+				mocha = {
+					base = "#000000",
+					mantle = "#000000",
+					crust = "#000000",
+					rosewater = "#ffd9d0",
+					flamingo = "#ffb3b3",
+					pink = "#ff8fe0",
+					mauve = "#c07bff",
+					red = "#ff3b5c",
+					maroon = "#ff6478",
+					peach = "#ff9944",
+					yellow = "#ffee33",
+					green = "#33ff66",
+					teal = "#2bffd6",
+					sky = "#33dcff",
+					sapphire = "#1fb0ff",
+					blue = "#4d94ff",
+					lavender = "#a3b3ff",
+					text = "#ffffff",
+					subtext1 = "#e6ebff",
+					subtext0 = "#ccd3eb",
+					overlay2 = "#a8b0d4",
+					overlay1 = "#8b93bd",
+					overlay0 = "#7178a0",
+					surface2 = "#5c6080",
+					surface1 = "#464a66",
+					surface0 = "#2e314a",
+				},
+
+				macchiato = {
+					base = "#000000",
+					mantle = "#000000",
+					crust = "#000000",
+					rosewater = "#f5e0dc",
+					flamingo = "#f2cdcd",
+					pink = "#f5c2e7",
+					mauve = "#cba6f7",
+					red = "#f38ba8",
+					maroon = "#eba0ac",
+					peach = "#fab387",
+					yellow = "#f9e2af",
+					green = "#a6e3a1",
+					teal = "#94e2d5",
+					sky = "#89dceb",
+					sapphire = "#74c7ec",
+					blue = "#89b4fa",
+					lavender = "#b4befe",
+					text = "#cdd6f4",
+					subtext1 = "#bac2de",
+					subtext0 = "#a6adc8",
+					overlay2 = "#9399b2",
+					overlay1 = "#7f849c",
+					overlay0 = "#6c7086",
+					surface2 = "#585b70",
+					surface1 = "#45475a",
+					surface0 = "#313244",
+				},
+				latte = {},
+			},
+			styles = {
+				comments = { "italic" },
+				conditionals = { "italic" },
+				loops = { "italic" },
+				functions = { "bold" },
+				keywords = { "italic" },
+				strings = {},
+				variables = {},
+				numbers = {},
+				booleans = {},
+				properties = {},
+				types = { "italic", "bold" },
+				operators = {},
+			},
+		})
+		vim.cmd.colorscheme("catppuccin-mocha")
+	end,
+	enabled = true,
+}
+
+
+-----lua/plugins/appearance/ident-blankline.lua-----
+
+return {
+	"lukas-reineke/indent-blankline.nvim",
+	main = "ibl",
+	---@module "ibl"
+	---@type ibl.config
+	opts = {},
+}
+
+
+-----lua/plugins/appearance/rainbow-delimiters.lua-----
+
+return {
+	"HiPhish/rainbow-delimiters.nvim",
+	config = function()
+		local function set_rainbow_colors()
+			vim.api.nvim_set_hl(0, "RainbowDelimiterRed", { fg = "#ff3b5c" }) -- Red
+			vim.api.nvim_set_hl(0, "RainbowDelimiterOrange", { fg = "#ff9944" }) -- Peach
+			vim.api.nvim_set_hl(0, "RainbowDelimiterYellow", { fg = "#ffee33" }) -- Yellow
+			vim.api.nvim_set_hl(0, "RainbowDelimiterGreen", { fg = "#33ff66" }) -- Green
+			vim.api.nvim_set_hl(0, "RainbowDelimiterCyan", { fg = "#2bffd6" }) -- Teal
+			vim.api.nvim_set_hl(0, "RainbowDelimiterBlue", { fg = "#4d94ff" }) -- Blue
+			vim.api.nvim_set_hl(0, "RainbowDelimiterViolet", { fg = "#c07bff" }) -- Mauve
+		end
+		set_rainbow_colors()
+	end,
+}
+
+
+-----lua/plugins/completion/blink.lua-----
+
+return {
+	"saghen/blink.cmp",
+	enabled = true,
+	dependencies = { "rafamadriz/friendly-snippets" },
+
+	version = "1.*",
+	opts = {
+		keymap = { preset = "default" },
+
+		appearance = {
+			nerd_font_variant = "mono",
+		},
+		completion = { documentation = { auto_show = false } },
+
+		sources = {
+			default = { "lsp", "path", "snippets", "buffer", "lazydev" },
+			providers = {
+				lazydev = {
+					name = "LazyDev",
+					module = "lazydev.integrations.blink",
+					score_offset = 100,
+				},
+			},
+		},
+
+		fuzzy = { implementation = "prefer_rust_with_warning" },
+	},
+	opts_extend = { "sources.default" },
+}
+
+
+-----lua/plugins/completion/lazydev.lua-----
+
+return {
+	"folke/lazydev.nvim",
+	ft = "lua", -- only load on lua files
+	opts = {
+		library = {
+			-- See the configuration section for more details
+			-- Load luvit types when the `vim.uv` word is found
+			{ path = "${3rd}/luv/library", words = { "vim%.uv" } },
+		},
+	},
+}
+
+
+-----lua/plugins/completion/translate-nvim.lua-----
+
+return {
+	"uga-rosa/translate.nvim",
+	config = function()
+		require("translate").setup({
+			default = {
+				command = "translate_shell", -- or "google" "deepl_free", "deepl_pro", "translate_shell"
+			},
+
+			-- floating
+			vim.keymap.set("n", "<leader>tfr", "<Cmd>Translate ru<CR>", { desc = "Translate into Russian" }),
+			vim.keymap.set("x", "<leader>tfr", "<Cmd>Translate ru<CR>", { desc = "Translate into Russian" }),
+
+			vim.keymap.set("n", "<leader>tfe", "<Cmd>Translate en<CR>", { desc = "Translate into English" }),
+			vim.keymap.set("x", "<leader>tfe", "<Cmd>Translate en<CR>", { desc = "Translate into English" }),
+
+			-- replace
+			vim.keymap.set(
+				"n",
+				"<leader>trr",
+				"<Cmd>Translate ru -output=replace<CR>",
+				{ desc = "Translate into Russian" }
+			),
+			vim.keymap.set(
+				"x",
+				"<leader>trr",
+				"<Cmd>Translate ru -output=replace<CR>",
+				{ desc = "Translate into Russian" }
+			),
+
+			vim.keymap.set(
+				"n",
+				"<leader>tre",
+				"<Cmd>Translate en -output=replace<CR>",
+				{ desc = "Translate into English" }
+			),
+			vim.keymap.set(
+				"x",
+				"<leader>tre",
+				"<Cmd>Translate en -output=replace<CR>",
+				{ desc = "Translate into English" }
+			),
+
+			-- insert
+			vim.keymap.set(
+				"n",
+				"<leader>tir",
+				"<Cmd>Translate ru -output=insert<CR>",
+				{ desc = "Translate into Russian" }
+			),
+			vim.keymap.set(
+				"x",
+				"<leader>tir",
+				"<Cmd>Translate ru -output=insert<CR>",
+				{ desc = "Translate into Russian" }
+			),
+
+			vim.keymap.set(
+				"n",
+				"<leader>tie",
+				"<Cmd>Translate en -output=insert<CR>",
+				{ desc = "Translate into English" }
+			),
+			vim.keymap.set(
+				"x",
+				"<leader>tie",
+				"<Cmd>Translate en -output=insert<CR>",
+				{ desc = "Translate into English" }
+			),
+
+			--register
+			vim.keymap.set(
+				"n",
+				"<leader>tyr",
+				"<Cmd>Translate ru -output=register<CR>",
+				{ desc = "Translate into Russian" }
+			),
+			vim.keymap.set(
+				"x",
+				"<leader>tyr",
+				"<Cmd>Translate ru -output=register<CR>",
+				{ desc = "Translate into Russian" }
+			),
+
+			vim.keymap.set(
+				"n",
+				"<leader>tye",
+				"<Cmd>Translate en -output=register<CR>",
+				{ desc = "Translate into English" }
+			),
+			vim.keymap.set(
+				"x",
+				"<leader>tye",
+				"<Cmd>Translate en -output=register<CR>",
+				{ desc = "Translate into English" }
+			),
+		})
+	end,
+}
+
+
+-----lua/plugins/completion/cmp.lua-----
+
+return {
+	{
+		"hrsh7th/cmp-nvim-lsp",
+		enabled = false,
+	},
+	{
+		"L3MON4D3/LuaSnip",
+		enabled = false,
+		dependencies = { { "saadparwaiz1/cmp_luasnip" }, { "rafamadriz/friendly-snippets" } },
+		config = function()
+			require("luasnip.loaders.from_vscode").lazy_load()
+		end,
+	},
+	{
+		"hrsh7th/nvim-cmp",
+		enabled = false,
+		-- Set up nvim-cmp.
+		config = function()
+			local cmp = require("cmp")
+			cmp.setup({
+				snippet = {
+					expand = function(args)
+						require("luasnip").lsp_expand(args.body) -- For `luasnip` users.
+					end,
+				},
+				window = {
+					completion = cmp.config.window.bordered(),
+					documentation = cmp.config.window.bordered(),
+				},
+				mapping = cmp.mapping.preset.insert({
+					["<C-b>"] = cmp.mapping.scroll_docs(-4),
+					["<C-f>"] = cmp.mapping.scroll_docs(4),
+					["<C-Space>"] = cmp.mapping.complete(),
+					["<C-e>"] = cmp.mapping.abort(),
+					["<CR>"] = cmp.mapping.confirm({ select = true }), -- Accept currently selected item. Set `select` to `false` to only confirm explicitly selected items.
+				}),
+				sources = cmp.config.sources({
+					{ name = "nvim_lsp" },
+					{ name = "luasnip" },
+					{ name = "path" },
+				}, {
+					{
+						name = "buffer",
+						option = {
+							get_bufnrs = function()
+								return vim.api.nvim_list_bufs()
+							end,
+						},
+					},
+				}),
+				performance = { fetching_timeout = 500 },
+			})
+		end,
+	},
+	{ "hrsh7th/cmp-buffer", enabled = false },
+	{ "hrsh7th/cmp-path", enabled = false },
+}
+
+
+-----lua/plugins/completion/minuet.lua-----
+
+return {
+	"milanglacier/minuet-ai.nvim",
+	config = function()
+		require("minuet").setup({
+			provider = "openai_fim_compatible",
+			n_completions = 1,
+			context_window = 1536,
+			--throttle = 1000,
+			--debounce = 400,
+
+			throttle = 2000,
+			debounce = 1000,
+			request_timeout = 10,
+			provider_options = {
+				openai_fim_compatible = {
+					api_key = "TERM",
+					name = "Ollama",
+					end_point = "http://localhost:11434/v1/completions",
+					model = "JetBrains/mellum2-base-q4_k_m:latest",
+					stream = true,
+					optional = {
+						max_tokens = 32,
+						top_p = 0.9,
+						temperature = 0.2,
+					},
+					template = {
+						prompt = function(context_before_cursor, context_after_cursor, _)
+							local filename = vim.fn.expand("%:t")
+							return "<filename>"
+								.. filename
+								.. "<fim_suffix>"
+								.. context_after_cursor
+								.. "<fim_prefix>"
+								.. context_before_cursor
+								.. "<fim_middle>"
+						end,
+						suffix = false, -- отключаем отдельное поле suffix
+					},
+				},
+			},
+
+			virtualtext = {
+				auto_trigger_ft = { "*" },
+				show_on_completion_menu = true,
+				keymap = {
+					-- accept whole completion
+					accept = "<A-A>",
+					-- accept one line
+					accept_line = "<A-a>",
+					-- accept n lines (prompts for number)
+					-- e.g. "A-z 2 CR" will accept 2 lines
+					accept_n_lines = "<A-z>",
+					-- Cycle to prev completion item, or manually invoke completion
+					prev = "<A-[>",
+					-- Cycle to next completion item, or manually invoke completion
+					next = "<A-]>",
+					dismiss = "<A-e>",
+				},
+			},
+		})
+	end,
+	enabled = false,
+}
+
+
+-----lua/plugins/completion/nvim-surround.lua-----
+
+return {
+	"kylechui/nvim-surround",
+	version = "^4.0.0",
+	event = "VeryLazy",
+	config = function()
+		require("nvim-surround").setup({})
+	end,
+}
+
+
+-----lua/plugins/navigation/which-key.lua-----
+
+return {
+	"folke/which-key.nvim",
+	event = "VeryLazy",
+	config = function()
+		local wk = require("which-key")
+		wk.add({
+			{
+				"<leader>f",
+				group = "Find",
+			},
+			{
+				"<leader>x",
+				group = "Trouble diagnostics",
+			},
+			{
+				"<leader>c",
+				group = "Trouble more",
+			},
+			{
+				"<leader>d",
+				group = "Debug",
+			},
+			{
+				"<leader>v",
+				group = "View",
+			},
+			{ "<leader>t", group = "translator", mode = { "n", "v" } },
+			{ "<leader>tf", group = "floating", mode = { "n", "v" } },
+			{ "<leader>tr", group = "replace", mode = { "n", "v" } },
+			{ "<leader>ti", group = "insert", mode = { "n", "v" } },
+			{ "<leader>ty", group = "register", mode = { "n", "v" } },
+			{ "<leader>g", group = "Gitsigns", mode = { "n", "v" } },
+		})
+	end,
+}
+
+
+-----lua/plugins/navigation/trouble.lua-----
+
+return{
+  "folke/trouble.nvim",
+  opts = {},
+  cmd = "Trouble",
+}
+
+
+-----lua/plugins/navigation/neo-tree.lua-----
+
+return {
+	"nvim-neo-tree/neo-tree.nvim",
+	branch = "v3.x",
+	dependencies = {
+		"nvim-lua/plenary.nvim",
+		"MunifTanjim/nui.nvim",
+		"nvim-tree/nvim-web-devicons",
+	},
+	lazy = false,
+	config = function()
+		require("neo-tree").setup({
+			window = {
+				position = "float",
+			},
+			popup_border_style = "",
+		})
+
+		vim.keymap.set("n", "<leader>e", "<Cmd>Neotree toggle<CR>", { desc = "Neotree toggle" })
+	end,
+}
+
+
+-----lua/plugins/navigation/telescope.lua-----
+
+return {
+	"nvim-telescope/telescope.nvim",
+	version = "*",
+	dependencies = {
+		"nvim-lua/plenary.nvim",
+		{ "nvim-telescope/telescope-fzf-native.nvim", build = "make" },
+		"nvim-telescope/telescope-ui-select.nvim",
+	},
+	config = function()
+		local builtin = require("telescope.builtin")
+		vim.keymap.set("n", "<leader>ff", builtin.find_files, { desc = "Telescope find files" })
+		vim.keymap.set("n", "<leader>fg", builtin.live_grep, { desc = "Telescope live grep" })
+		vim.keymap.set("n", "<leader>fb", builtin.buffers, { desc = "Telescope buffers" })
+		vim.keymap.set("n", "<leader>fh", builtin.help_tags, { desc = "Telescope help tags" })
+
+		require("telescope").setup({
+			extensions = {
+				["ui-select"] = {
+					require("telescope.themes").get_dropdown({}),
+				},
+			},
+		})
+		require("telescope").load_extension("ui-select")
+	end,
+
+	enabled = true,
+}
+
+
+-----lua/plugins/tools/code/lspconfig.lua-----
+
+return {
+	{
+		"neovim/nvim-lspconfig",
+		config = function()
+			--		local capabilities = require("cmp_nvim_lsp").default_capabilities()
+			--		vim.lsp.config("*", { capabilities = capabilities })
+
+			vim.api.nvim_create_autocmd("LspAttach", {
+				callback = function(args)
+					local client = vim.lsp.get_client_by_id(args.data.client_id)
+					if client then
+						client.server_capabilities.semanticTokensProvider = nil
+					end
+				end,
+			})
+
+			vim.lsp.enable("lua_ls")
+
+			vim.lsp.enable("basedpyright")
+			vim.lsp.enable("tombi")
+			vim.lsp.enable("jdtls")
+			vim.lsp.enable("lemminx")
+
+			vim.lsp.enable("clangd")
+
+			vim.lsp.enable("html")
+			vim.lsp.enable("emmet_language_server")
+			vim.lsp.enable("cssls")
+			vim.lsp.enable("vtsls")
+			vim.lsp.enable("jsonls")
+
+            vim.lsp.enable("phpactor")
+			vim.lsp.enable("markdown_oxide")
+
+			vim.lsp.enable("ltex_plus")
+			vim.lsp.enable("harper_ls")
+			vim.lsp.enable("typos_lsp")
+			vim.lsp.enable("codebook")
+		end,
+	},
+}
+
+
+-----lua/plugins/tools/code/dap.lua-----
+
+return {
+	"rcarriga/nvim-dap-ui",
+	dependencies = { "mfussenegger/nvim-dap", "nvim-neotest/nvim-nio" },
+	lazy = false,
+	config = function()
+		local dap, dapui = require("dap"), require("dapui")
+		dapui.setup()
+
+		dap.listeners.before.attach.dapui_config = function()
+			dapui.open()
+		end
+		dap.listeners.before.launch.dapui_config = function()
+			dapui.open()
+		end
+		dap.listeners.before.event_terminated.dapui_config = function()
+			dapui.close()
+		end
+		dap.listeners.before.event_exited.dapui_config = function()
+			dapui.close()
+		end
+
+		--keymap
+		vim.keymap.set("n", "<leader>dc", function()
+			require("dap").continue()
+		end, { silent = true, desc = "Debug: Continue" })
+
+		vim.keymap.set("n", "<leader>dn", function()
+			require("dap").step_over()
+		end, { silent = true, desc = "Debug: Step Over" })
+
+		vim.keymap.set("n", "<leader>di", function()
+			require("dap").step_into()
+		end, { silent = true, desc = "Debug: Step Into" })
+
+		vim.keymap.set("n", "<leader>do", function()
+			require("dap").step_out()
+		end, { silent = true, desc = "Debug: Step Out" })
+
+		vim.keymap.set("n", "<leader>db", function()
+			require("dap").toggle_breakpoint()
+		end, { silent = true, desc = "Debug: Toggle Breakpoint" })
+
+		vim.keymap.set("n", "<leader>dB", function()
+			require("dap").set_breakpoint(vim.fn.input("Breakpoint condition: "))
+		end, { silent = true, desc = "Debug: Conditional Breakpoint" })
+
+		vim.keymap.set("n", "<leader>dp", function()
+			require("dap").set_breakpoint(nil, nil, vim.fn.input("Log point message: "))
+		end, { silent = true, desc = "Debug: Log Point" })
+
+		vim.keymap.set("n", "<leader>dr", function()
+			require("dap").repl.open()
+		end, { silent = true, desc = "Debug: Open REPL" })
+
+		vim.keymap.set("n", "<leader>dl", function()
+			require("dap").run_last()
+		end, { silent = true, desc = "Debug: Run Last" })
+	end,
+}
+
+
+-----lua/plugins/tools/code/treesitter.lua-----
+
+return {
+	"nvim-treesitter/nvim-treesitter",
+	lazy = false,
+	build = ":TSUpdate",
+	config = function()
+		require("nvim-treesitter").install({
+			"python",
+			"toml",
+			"java",
+			"xml",
+			"c",
+			"cpp",
+			"html",
+			"css",
+			"javascript",
+			"typescript",
+			"tsx",
+			"json",
+			"php",
+			"markdown",
+		})
+		vim.api.nvim_create_autocmd("FileType", {
+			pattern = {
+				"python",
+				"toml",
+				"java",
+				"xml",
+				"c",
+				"cpp",
+				"html",
+				"css",
+				"javascript",
+				"javascriptreact",
+				"typescript",
+				"typescriptreact",
+				"json",
+				"php",
+				"markdown",
+			},
+			callback = function()
+				vim.treesitter.start()
+			end,
+		})
+	end,
+}
+
+
+-----lua/plugins/tools/code/conform.lua-----
+
+return {
+	"stevearc/conform.nvim",
+	config = function()
+		require("conform").setup({
+			formatters_by_ft = {
+				lua = { "stylua" },
+				java = { "google-java-format" },
+				xml = { "xmlformatter" },
+				python = { "black" },
+				toml = { "tombi" },
+				html = { "prettierd" },
+				css = { "prettierd" },
+				php = { "php_cs_fixer" },
+				c = { "clang-format" },
+				cpp = { "clang-format" },
+				javascript = { "prettierd" },
+				javascriptreact = { "prettierd" },
+				typescript = { "prettierd" },
+				typescriptreact = { "prettierd" },
+				markdown = { "prettierd" },
+				json = { "prettierd" },
+			},
+		})
+		vim.api.nvim_create_autocmd("LspAttach", {
+			callback = function(args)
+				vim.keymap.set("n", "<leader>F", function()
+					require("conform").format()
+				end, { buffer = args.buf, desc = "formatting" })
+			end,
+		})
+	end,
+}
+
+
+-----lua/plugins/tools/code/languages/codelldb.lua-----
+
+return {
+	"mfussenegger/nvim-dap",
+	config = function()
+		local code_debug_path = vim.fn.stdpath("data") .. "/mason/bin/codelldb"
+		local dap = require("dap")
+
+		dap.adapters.codelldb = {
+			type = "executable",
+			command = code_debug_path,
+		}
+		dap.configurations.c = {
+			{
+				name = "Launch file",
+				type = "codelldb",
+				request = "launch",
+				program = function()
+					return vim.fn.input("Path to executable: ", vim.fn.getcwd() .. "/", "file")
+				end,
+				cwd = "${workspaceFolder}",
+				stopOnEntry = false,
+			},
+		}
+	end,
+}
+
+
+-----lua/plugins/tools/code/languages/jdtls.lua-----
+
+return {
+	"mfussenegger/nvim-jdtls",
+	ft = "java",
+	config = function()
+		local lombok_path = vim.fn.expand("$HOME/.local/share/nvim/mason/share/jdtls/lombok.jar")
+
+		local mason_registry = require("mason-registry")
+		local code_debug_pkg = mason_registry.get_package("java-debug-adapter")
+		local code_debug_path = code_debug_pkg:get_install_path()
+
+		local bundles = {
+			vim.fn.glob(code_debug_path .. "/extension/server/com.microsoft.java.debug.plugin-*.jar", true),
+		}
+
+		vim.lsp.config("jdtls", {
+			cmd = {
+				"jdtls",
+				"--jvm-arg=-javaagent:" .. lombok_path,
+			},
+			init_options = {
+				bundles = bundles,
+			},
+		})
+	end,
+}
+
+
+-----lua/plugins/tools/code/mason/mason.lua-----
+
+return {
+	"mason-org/mason.nvim",
+	config = function()
+		require("mason").setup()
+	end,
+	enabled = true,
+}
+
+
+-----lua/plugins/tools/code/mason/mason-batch.lua-----
+
+return {
+	dir = vim.fn.expand("~/.config/nvim/lua/config/mason-batch.nvim/"),
+	name = "mason-batch.nvim",
+	opts = {
+		formatter = {
+			"stylua",
+
+			"black",
+
+			"google-java-format",
+			"xmlformatter",
+
+			"prettierd",
+			"php-cs-fixer",
+			"clang-format",
+		},
+		lsp = {
+			"lua-language-server",
+
+			"basedpyright",
+			"tombi",
+
+			"jdtls",
+			"lemminx",
+
+			"clangd",
+
+			"html-lsp",
+			"emmet-language-server",
+			"css-lsp",
+			"vtsls",
+			"json-lsp",
+			"phpactor",
+
+			"markdown-oxide",
+
+			"ltex-ls-plus",
+			"harper-ls",
+			"typos-lsp",
+			"codebook",
+		},
+		dap = {
+			"codelldb",
+		},
+	},
+}
+
+
+-----lua/plugins/appearance/git-plugin/diffview.lua-----
+
+return { "sindrets/diffview.nvim" }
+
+
+-----lua/plugins/appearance/git-plugin/neogin.lua-----
+
+return {
+	"NeogitOrg/neogit",
+	config = function()
+		require("neogit").setup({
+		})
+	end,
+}
+
+
+-----lua/plugins/appearance/git-plugin/gitsigns.lua-----
+
+return {
+	"lewis6991/gitsigns.nvim",
+	config = function()
+		require("gitsigns").setup({})
+	end,
+	enabled = true,
+}
+
+
+-----lua/config/mason-batch.nvim/lua/mason-batch/state.lua-----
+
+local M = {}
+
+M.config = nil -- сюда setup() положит конфиг
+
+--- @return boolean
+function M.is_setup()
+  return M.config ~= nil
+end
+
+return M
+
+
+-----lua/config/mason-batch.nvim/lua/mason-batch/commands.lua-----
+
+local function BS() end
+
+local registry = require("mason-registry")
+local state = require("mason-batch.state")
+
+---@enum BASE_ARGUMENT
+local BASE_ARGUMENT = { all = "all", lsp = "lsp", dap = "dap", linter = "linter", formatter = "formatter" }
+
+---@type string[]
+local LIST_BASE_ARGUMENT = {}
+for _, value in pairs(BASE_ARGUMENT) do
+	table.insert(LIST_BASE_ARGUMENT, value)
+end
+
+local function install_package(payload)
+	local current_plugin = state.config[payload]
+
+	if current_plugin == nil or #current_plugin == 0 then
+		vim.notify(string.format("No packages found for payload: %s", tostring(payload)), vim.log.levels.WARN)
+		return false
+	end
+
+	for _, value in ipairs(current_plugin) do
+		if registry.has_package(value) then
+			--local check_install = registry.is_installed(value)
+			local p = registry.get_package(value)
+			if p:is_installed() then
+				vim.notify(string.format("Package already installed: %s", value), vim.log.levels.DEBUG)
+			elseif p:is_installing() then
+				vim.notify(string.format("Package is already installing: %s", value), vim.log.levels.INFO)
+			else
+				p:install()
+				vim.notify(string.format("Installing package: %s", value), vim.log.levels.INFO)
+			end
+		else
+			vim.notify(string.format("Failed to find package '%s' in the registry", value), vim.log.levels.ERROR)
+		end
+	end
+end
+
+---@type table<string, fun(payload:string)>
+local actions = {
+	[BASE_ARGUMENT.all] = function(payload)
+		install_package(BASE_ARGUMENT.lsp)
+		install_package(BASE_ARGUMENT.dap)
+		install_package(BASE_ARGUMENT.linter)
+		install_package(BASE_ARGUMENT.formatter)
+	end,
+
+	[BASE_ARGUMENT.lsp] = function(payload)
+		install_package(payload)
+	end,
+
+	[BASE_ARGUMENT.dap] = function(payload)
+		install_package(payload)
+	end,
+
+	[BASE_ARGUMENT.linter] = function(payload)
+		install_package(payload)
+	end,
+
+	[BASE_ARGUMENT.formatter] = function(payload)
+		install_package(payload)
+	end,
+}
+
+---@param fargs string[]
+---@return boolean
+local function check_for_zero(fargs)
+	return #fargs == 0
+end
+
+---@param args string[]
+---@return string[]
+---@return string
+local function valid_args(args)
+	local word = ""
+	---@type string[]
+	local parsed_args = {}
+	for _, pars_arg in ipairs(args) do
+		if BASE_ARGUMENT.all == pars_arg then
+			parsed_args = { pars_arg }
+			break
+		end
+		if not BASE_ARGUMENT[pars_arg] then
+			word = pars_arg
+			break
+		end
+		table.insert(parsed_args, pars_arg)
+	end
+	return parsed_args, word
+end
+
+---@param opts {fargs:string[]}
+---@return  boolean
+local function BSInstall(opts)
+	local fargs = opts.fargs or {}
+	if check_for_zero(fargs) then
+		vim.notify(
+			"Missing required argument. Please provide one of: " .. table.concat(LIST_BASE_ARGUMENT, ", "),
+			vim.log.levels.ERROR
+		)
+		return false
+	end
+	---@type string[], string
+	local args, word = valid_args(fargs)
+	if word ~= "" then
+		vim.notify(
+			"Invalid argument: '" .. word .. "'. Expected one of: " .. table.concat(LIST_BASE_ARGUMENT, ", "),
+			vim.log.levels.ERROR
+		)
+		return false
+	end
+	for _, value in ipairs(args) do
+		local checking_action = actions[value]
+		checking_action(value)
+	end
+	return true
+end
+
+---@param command string[]
+---@param arg_lead string
+---@return string[]
+local function filter_complete(command, arg_lead)
+	local completion_command = {}
+	for _, c_command in pairs(command) do
+		if c_command:sub(1, #arg_lead):lower() == arg_lead:lower() then
+			completion_command[#completion_command + 1] = c_command
+		end
+	end
+	return completion_command
+end
+
+vim.api.nvim_create_user_command("BSInstall", function(opts)
+	BSInstall(opts)
+end, {
+	desc = "Install more packages.",
+	complete = function(arg_lead)
+		local completion_command = filter_complete(LIST_BASE_ARGUMENT, arg_lead)
+		return completion_command
+	end,
+	nargs = "*",
+})
+
+local function BSLog() end
+
+return {
+	BS = BS,
+	BSInstall = BSInstall,
+	BSLog = BSLog,
+}
+
+
+-----lua/config/mason-batch.nvim/lua/mason-batch/init.lua-----
+
+local M = {}
+
+local state = require("mason-batch.state")
+
+local defaults = {
+	formatter = {},
+	lsp = {},
+	linter = {},
+	dap = {},
+}
+
+---@param opts { formatter?: string[], lsp?: string[], dap?: string[]}
+function M.setup(opts)
+	state.config = vim.tbl_deep_extend("force", defaults, opts)
+end
+
+function M.config()
+	return state.config
+end
+
+return M

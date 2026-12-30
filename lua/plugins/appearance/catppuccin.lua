@@ -62,6 +62,7 @@ return {
 					surface1 = "#45475a",
 					surface0 = "#313244",
 				},
+				latte = {},
 			},
 			styles = {
 				comments = { "italic" },

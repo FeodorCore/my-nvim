@@ -14,6 +14,29 @@ return {
 				end,
 			})
 
+			vim.api.nvim_create_autocmd("DiagnosticChanged", {
+				callback = function()
+					vim.diagnostic.setqflist({ open = false })
+					if vim.fn.getloclist(0, { winid = 0 }).winid ~= 0 then
+						vim.diagnostic.setloclist({ open = false })
+					end
+				end,
+			})
+
+			vim.keymap.set(
+				"n",
+				"grD",
+				vim.diagnostic.setqflist,
+				{ desc = "Диагностика проекта (Quickfix)" }
+			)
+
+			vim.keymap.set(
+				"n",
+				"grd",
+				vim.diagnostic.setloclist,
+				{ desc = "Диагностика файла (Loclist)" }
+			)
+
 			vim.lsp.enable("lua_ls")
 
 			vim.lsp.enable("basedpyright")
@@ -29,7 +52,7 @@ return {
 			vim.lsp.enable("vtsls")
 			vim.lsp.enable("jsonls")
 
-            vim.lsp.enable("phpactor")
+			vim.lsp.enable("phpactor")
 			vim.lsp.enable("markdown_oxide")
 
 			vim.lsp.enable("ltex_plus")
